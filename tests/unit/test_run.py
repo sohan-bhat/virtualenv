@@ -20,6 +20,7 @@ from virtualenv.app_data import AppDataDiskFolder, ReadOnlyAppData
 from virtualenv.config.cli.parser import VirtualEnvOptions
 from virtualenv.create.via_global_ref.api import ViaGlobalRefApi, ViaGlobalRefMeta
 from virtualenv.create.via_global_ref.venv import Venv
+from virtualenv.report import LEVELS
 from virtualenv.run import cli_run, session_via_cli
 from virtualenv.run.plugin.creators import CreatorSelector
 
@@ -349,6 +350,21 @@ def test_help(capsys) -> None:
     out, err = capsys.readouterr()
     assert not err
     assert out
+
+
+def test_help_names_default_log_level(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("COLUMNS", "1000")
+    session: Final[Session] = session_via_cli(["--no-seed", str(tmp_path / "env")], setup_logging=False)
+    level: Final[str] = logging.getLevelName(LEVELS[session.verbosity])
+    with pytest.raises(SystemExit) as context:
+        cli_run(args=["--help"])
+    assert (
+        context.value.code,
+        level,
+        f"verbosity = verbose - quiet, default {level}, mapping" in capsys.readouterr().out,
+    ) == (0, "WARNING", True)
 
 
 def test_version(capsys: pytest.CaptureFixture[str]) -> None:
